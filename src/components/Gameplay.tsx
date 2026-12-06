@@ -1,72 +1,76 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { GameplayProps } from "../interfaces";
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
 const Gameplay = ({ buyin, players, setStartGame }: GameplayProps) => {
-  const [winnings, setWinnings] = useState<number[]>([]);
+  const [winnings, setWinnings] = useState<number[]>(() =>
+    players.map(() => 0),
+  );
   const [totalPot, setTotalPot] = useState(0);
-  const [roundWinner, setRoundWinner] = useState(-1);
   const [leader, setLeader] = useState("no one");
+  const [splitMode, setSplitMode] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
 
-  useEffect(() => {
-    const tempWin: number[] = [];
-    for (let i = 0; i < players.length; i++) {
-      tempWin.push(0);
-    }
-    setWinnings(tempWin);
-  }, []);
+  // Every player puts in the buy-in; the pot is shared equally among winners.
+  const awardPot = (winners: number[]) => {
+    if (winners.length === 0) return;
 
-  useEffect(() => {
-    if (roundWinner == -1) {
-      return;
-    }
+    const pot = players.length * buyin;
+    const share = pot / winners.length;
 
-    const tempWin: number[] = [...winnings];
-
-    for (let i = 0; i < players.length; i++) {
-      if (i == roundWinner) {
-        tempWin[i] += buyin;
-      } else {
-        tempWin[i] -= buyin;
-      }
-    }
+    const tempWin = winnings.map((w, i) =>
+      round2(w - buyin + (winners.includes(i) ? share : 0)),
+    );
 
     setWinnings(tempWin);
-    setRoundWinner(-1);
-    setTotalPot((oldPot) => (oldPot += players.length * buyin));
+    setTotalPot((oldPot) => oldPot + pot);
 
     const maxIndex = tempWin.reduce(
       (maxIdx, num, idx, arr) => (num > arr[maxIdx] ? idx : maxIdx),
       0,
     );
     setLeader(players[maxIndex]);
-  }, [roundWinner]);
+  };
+
+  const onPlayerClick = (index: number) => {
+    if (!splitMode) {
+      awardPot([index]);
+      return;
+    }
+    setSelected((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
+    );
+  };
+
+  const exitSplitMode = () => {
+    setSplitMode(false);
+    setSelected([]);
+  };
 
   return (
     <>
       <p className="text-right mt-2">
-        {/* <img className="w-5 inline" src="credit_card.svg" alt="buy-in" />  */}
         {"Buy In: "}
         {buyin}
       </p>
       <p className="text-right">
-        {/* <img className="inline" src="pot.svg" alt="total-pot" /> */}
         {"Total Pot: "}
         {totalPot}
       </p>
       <p className="text-right text-fuchsia-300 font-bold">
-        {/* <img className="inline" src="leader.svg" alt="leader" /> */}
         {"Leader: "}
-       {leader}
+        {leader}
       </p>
 
       <div className="mt-5">
         {players.map((player, index) => (
           <p className="m-[10px] " key={index}>
             <button
-              className=""
-              onClick={() => {
-                setRoundWinner(index);
-              }}
+              className={
+                selected.includes(index) ? "ring-2 ring-fuchsia-400" : ""
+              }
+              onClick={() => onPlayerClick(index)}
             >
               {player} ({winnings[index]})
             </button>
@@ -74,14 +78,44 @@ const Gameplay = ({ buyin, players, setStartGame }: GameplayProps) => {
         ))}
       </div>
 
-      <button
-        className="mt-[20px] bg-red-300 hoverable "
-        onClick={() => {
-          setStartGame(false);
-        }}
-      >
-        End Game
-      </button>
+      {splitMode ? (
+        <div className="mt-[10px]">
+          <p className="text-sm mb-2">
+            Select the players splitting the pot
+          </p>
+          <button
+            className="m-[5px] bg-fuchsia-300 hoverable"
+            disabled={selected.length === 0}
+            onClick={() => {
+              awardPot(selected);
+              exitSplitMode();
+            }}
+          >
+            Confirm Split
+          </button>
+          <button className="m-[5px] hoverable" onClick={exitSplitMode}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button
+          className="mt-[10px] hoverable"
+          onClick={() => setSplitMode(true)}
+        >
+          Split Pot
+        </button>
+      )}
+
+      <p>
+        <button
+          className="mt-[20px] bg-red-300 hoverable "
+          onClick={() => {
+            setStartGame(false);
+          }}
+        >
+          End Game
+        </button>
+      </p>
     </>
   );
 };
