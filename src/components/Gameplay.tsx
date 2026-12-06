@@ -67,11 +67,18 @@ const Gameplay = ({ buyin, players, setStartGame }: GameplayProps) => {
         {players.map((player, index) => (
           <p className="m-[10px] " key={index}>
             <button
-              className={
-                selected.includes(index) ? "ring-2 ring-fuchsia-400" : ""
+              style={
+                selected.includes(index)
+                  ? {
+                      backgroundColor: "#f0abfc",
+                      outlineColor: "#c026d3",
+                      fontWeight: "bold",
+                    }
+                  : undefined
               }
               onClick={() => onPlayerClick(index)}
             >
+              {splitMode && selected.includes(index) ? "✓ " : ""}
               {player} ({winnings[index]})
             </button>
           </p>
